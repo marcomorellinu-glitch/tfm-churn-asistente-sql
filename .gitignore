@@ -1,0 +1,7 @@
+.venv/
+data/
+__pycache__/
+.ipynb_checkpoints/
+
+online_retail_II.csv
+*.bak

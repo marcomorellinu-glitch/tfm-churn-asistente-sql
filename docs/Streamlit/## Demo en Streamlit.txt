@@ -1,0 +1,10 @@
+## Demo en Streamlit
+
+### 1. Consulta con filtro y trazabilidad SQL
+![Consulta y SQL](docs/capturas/01_consulta_sql.png)
+
+### 2. Explicabilidad de riesgo del cliente 13106
+![Explicación SHAP](docs/capturas/02_explicacion_shap.png)
+
+### 3. Guardrail de seguridad ante orden de borrado
+![Rechazo guardrail](docs/capturas/03_rechazo_guardrail.png)
