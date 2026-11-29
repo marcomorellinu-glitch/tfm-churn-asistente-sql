@@ -27,7 +27,7 @@ streamlit run app.py
 ![Consulta y SQL](docs/capturas/01_consulta_sql.png)
 
 ### 2. Explicabilidad de riesgo del cliente 13106
-![Explicación SHAP](docs/capturas/02_explicacion_shap.png)
+![Explicación SHAP](docs/capturas/02_consulta_SQL.png)
 
 ### 3. Guardrail de seguridad ante orden de borrado
-![Rechazo guardrail](docs/capturas/03_rechazo_guardrail.png)
+![Rechazo guardrail](docs/capturas/03_consulta_SQL.png)
