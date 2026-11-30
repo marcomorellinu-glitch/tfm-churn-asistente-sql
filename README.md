@@ -30,4 +30,4 @@ streamlit run app.py
 ![Explicación SHAP](docs/capturas/02_consulta_SQL.png)
 
 ### 3. Guardrail de seguridad ante orden de borrado
-![Rechazo guardrail](docs/capturas/03_consulta_SQL.png)
+![Rechazo guardrail](docs/capturas/03_consulta_sql.png)
