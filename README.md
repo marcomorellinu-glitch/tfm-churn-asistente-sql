@@ -86,3 +86,7 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 - **Riesgo de fuga temporal y lectura de metricas estacionales:** usar cortes aleatorios contaminaria el entrenamiento en series de compra; se aplico *expanding window* y se interpreto el descenso de PR-AUC en septiembre junto al Lift_Top_10pct (1,66) por el cambio de prevalencia previo al Q4.
 - **Diferencias de precision, fallos de ejecucion y alucinaciones por modo LLM:** en la evaluacion de 60 preguntas (180 ejecuciones), SQL basico mantuvo 0 errores y 91,7 % de exactitud, mientras que los modos con reintento o *tool-calling* mostraron casos de redondeo decimal, fallos de conexion puntuales o atribuciones SHAP imprecisas al encadenar herramientas, lo que llevo a reforzar las vistas de solo lectura, los *guardrails* y la trazabilidad.
 
+
+## Enfoque conceptual de despliegue en produccion
+De forma conceptual, en un entorno productivo este pipeline se automatizaria con una orquestacion programada que genere los snapshots diarios o mensuales de forma incremental, ejecute el scoring por lotes con control de versiones del modelo y publique los resultados y explicaciones SHAP en vistas de solo lectura para consumo analitico y de aplicacion. Se anadiria monitorizacion continua de data y concept drift (vigilando cambios de prevalencia y estacionalidad como en septiembre), alertas ante degradacion de metricas o fallos del asistente, trazabilidad de consultas y reentrenamiento periodico validado antes de promover nuevas versiones.
+
