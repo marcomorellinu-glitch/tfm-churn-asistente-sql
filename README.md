@@ -4,7 +4,16 @@ Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos 
 
 ## Enfoque técnico y validación
 - **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset [Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci) (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días).
-- **9 variables del modelo y SHAP:** `recencia_dias`, `num_compras`, `gasto_neto`, `ticket_medio`, `productos_distintos`, `meses_activos`, `ratio_devoluciones`, `antiguedad_dias` y `pais`.
+- **9 variables del modelo y SHAP:** 
+`recencia_dias`: días transcurridos desde la última compra válida
+`num_compras`: número de compras válidas en la ventana de observación
+`gasto_neto`: importe neto acumulado de compras
+`ticket_medio`: gasto neto medio por compra
+`productos_distintos`: variedad de referencias distintas adquiridas
+`meses_activos`: número de meses con actividad de compra
+`ratio_devoluciones`: proporción de devoluciones respecto a la actividad del cliente 
+`antiguedad_dias`: antigüedad del cliente desde su primera compra observada
+`pais`: país predominante del cliente
 - **Snapshots temporales y validación cruzada temporal:** entrenamiento multi-corte (`2011-03-01` y `2011-06-01`), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`) y test temporal en `2011-09-09`.
 - **Modelo y explicabilidad:** XGBoost con optimización de hiperparámetros y las 9 variables explicativas traducidas a términos de negocio mediante valores SHAP.
 - **Datos y visualización:** exportación del *scoring* y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
