@@ -61,20 +61,20 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 
 ```text
 [Online Retail II (2009-2011)]
-          \vert{}
+          |
           v
 [Snapshots temporales (365d hist. / 90d churn) + Expanding Window]
           |
           v
 [Modelo XGBoost + SHAP (9 variables traducidas a negocio)]
-          \vert{}
+          |
           +-------------------------------------------+
           v                                           v
 [Simulacion de campañas y metricas]      [SQL Server (tfm): v_clientes_riesgo,
           |                               v_explicaciones · rol chat_lector]
-          \vert{}                                           \vert{}
+          |                                           |
           |                                           v
-          \vert{}                              [Asistente + Guardrails:
+          |                              [Asistente + Guardrails:
           |                               SQL basico / Reintento / Tool-calling]
           |                                           |
           +-----------------------+-------------------+
