@@ -8,12 +8,14 @@ Trabajo de Fin de Máster (Data Science & IA) enfocado en la predicción del rie
 - **Datos y visualización:** exportación del scoring y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
 
 ## Estructura del repositorio
-- `src/app.py`: demo en Streamlit (chat, selector de modo, preguntas rápidas y gráficos interactivos con Altair).
-- `src/asistente.py`: motor Text-to-SQL (básico, con reintento y tool-calling) y guardrails sobre SQL Server.
-- `src/evaluar_asistente.py`: evaluación automatizada de preguntas en los 3 modos.
-- `docs/bateria_50_preguntas_llm.md`: batería de preguntas de evaluación.
-- `docs/capturas/`: capturas de pantalla de la aplicación y de las consultas.
-- `04_modelo_churn.ipynb`: snapshots temporales, validación cruzada temporal, optimización de hiperparámetros, XGBoost y análisis SHAP.
+- [`src/app.py`](src/app.py): demo en Streamlit (chat, selector de modo, preguntas rápidas y gráficos interactivos con Altair).
+- [`src/asistente.py`](src/asistente.py): motor Text-to-SQL (básico, con reintento y tool-calling) y guardrails sobre SQL Server.
+- [`src/evaluar_asistente.py`](src/evaluar_asistente.py): evaluación automatizada de preguntas en los 3 modos.
+- [`sql/`](sql/): scripts SQL (`01_carga_datos.sql`, `02_dataset_churn.sql`, `05_preparar_chat.sql`).
+- [`docs/bateria_50_preguntas_llm.md`](docs/bateria_50_preguntas_llm.md): batería de preguntas de evaluación.
+- [`docs/capturas/`](docs/capturas/): capturas de pantalla de la aplicación y de las consultas.
+- [`04_modelo_churn.ipynb`](04_modelo_churn.ipynb): snapshots temporales, validación cruzada temporal, optimización de hiperparámetros, XGBoost y análisis SHAP.
+- [`_archive_old/`](_archive_old/): scripts auxiliares previos (`agregar_paso5.py`, `comprobar_churn.py`, `hacer_nb4.py`, `limpiar_y_subir.py`).
 
 ## Resultados de evaluación (60 preguntas · 180 ejecuciones)
 
