@@ -1,19 +1,10 @@
 ﻿# Predicción de Abandono (Churn) y Asistente Conversacional Text-to-SQL
 
-Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos de comercio electrónico (**Online Retail II**, transacciones 2009–2011) para predecir el riesgo de abandono de clientes (*churn* a 90 días), explicar cada predicción mediante **9 variables** con valores SHAP traducidos a negocio y consultar los resultados en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con *guardrails* y gráficos interactivos.
+Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos de comercio electrónico ([Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci), transacciones 2009–2011) para predecir el riesgo de abandono de clientes (*churn* a 90 días), explicar cada predicción mediante **9 variables** con valores SHAP traducidos a negocio y consultar los resultados en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con *guardrails* y gráficos interactivos.
 
 ## Enfoque técnico y validación
-- **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset *Online Retail II* (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días) y **9 variables** en el modelo y el análisis SHAP:
-1) recencia_dias (días transcurridos desde la última compra válida).
-2) num_compras (número de compras válidas en la ventana de observación).
-3) gasto_neto (importe neto acumulado de compras).
-4) ticket_medio (gasto neto medio por compra).
-5) productos_distintos (variedad de referencias distintas adquiridas).
-6) meses_activos (número de meses con actividad de compra).
-7) ratio_devoluciones (proporción de devoluciones respecto a la actividad del cliente).
-8) antiguedad_dias (antigüedad del cliente desde su primera compra observada).
-9) pais (país predominante del cliente).
-
+- **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset [Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci) (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días).
+- **9 variables del modelo y SHAP:** `recencia_dias`, `num_compras`, `gasto_neto`, `ticket_medio`, `productos_distintos`, `meses_activos`, `ratio_devoluciones`, `antiguedad_dias` y `pais`.
 - **Snapshots temporales y validación cruzada temporal:** entrenamiento multi-corte (`2011-03-01` y `2011-06-01`), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`) y test temporal en `2011-09-09`.
 - **Modelo y explicabilidad:** XGBoost con optimización de hiperparámetros y las 9 variables explicativas traducidas a términos de negocio mediante valores SHAP.
 - **Datos y visualización:** exportación del *scoring* y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
