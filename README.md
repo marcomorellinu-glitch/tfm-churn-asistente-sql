@@ -23,6 +23,11 @@ Trabajo de Fin de Máster (Data Science & IA) enfocado en la predicción del rie
 | Text-to-SQL con reintento | 53/60 (88.3%) | 1 | 6 | 9.38s |
 | Tool-calling | 40/60 (66.7%) | 4 | 16 | 9.80s |
 
+### Análisis de resultados por modo
+- **Text-to-SQL básico (91.7% · 0 errores · 5 alucinaciones · 10.25s):** logra la mayor exactitud y cero errores de ejecución al consultar directamente las vistas SQL en un paso. Las 5 alucinaciones se concentran en consultas analíticas o de agregación SHAP donde la interpretación semántica del cálculo puede desviarse pese a ejecutarse sin error.
+- **Text-to-SQL con reintento (88.3% · 1 error · 6 alucinaciones · 9.38s):** mejora ligeramente la latencia media, pero no supera al modo básico en esta batería (1 error y 6 alucinaciones), ya que un reintento no corrige por sí solo consultas que ejecutan sin error SQL pero responden con una lógica o filtro distinto al solicitado.
+- **Tool-calling (66.7% · 4 errores · 16 alucinaciones · 9.80s):** muestra mayor fragilidad (4 errores y 16 alucinaciones) ante preguntas de agregación o cruce SHAP que no encajan de forma directa en las herramientas predefinidas (por ejemplo, cálculos de impacto SHAP promedio agrupado por variable para un segmento como los clientes de riesgo alto).
+
 ## Capturas de la aplicación
 
 ### Gráficos interactivos por país (riesgo, dispersión y SHAP)
