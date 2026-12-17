@@ -1,6 +1,6 @@
 ﻿# Predicción de Abandono (Churn) y Asistente Conversacional Text-to-SQL
 
-Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos de comercio electrónico ([Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci), transacciones 2009–2011) para predecir el riesgo de abandono de clientes (*churn* a 90 días), explicar cada predicción mediante **9 variables** con valores SHAP traducidos a negocio y consultar los resultados en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con *guardrails* y gráficos interactivos.
+Trabajo de Fin de Máster (Data Science & IA) sobre datos de comercio electrónico (Online Retail II, transacciones 2009–2011) para anticipar el abandono de clientes (churn, definido como 90 días sin compras válidas tras cada corte temporal con 365 días de historial). Mediante un modelo XGBoost explicado con valores SHAP sobre 9 variables traducidas a negocio, el proyecto prioriza acciones de retención y expone los resultados en una aplicación interactiva en Streamlit con gráficos y un asistente conversacional sobre SQL Server (en acceso de solo lectura) con guardrails y comparativa de modos (Text-to-SQL y tool-calling).
 
 ## Enfoque técnico y validación
 - **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset [Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci) (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días).
