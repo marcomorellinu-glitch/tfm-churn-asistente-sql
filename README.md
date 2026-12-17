@@ -48,6 +48,12 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 ![Pregunta de mayor impacto SHAP en Francia](docs/capturas/pregunta_mayor_impacto_shap_francia.png)
 ![Comparativa de impacto SHAP entre modos](docs/capturas/chat_comparativa_modos_shap.png)
 
+## Respuestas clave de produccion y mejora continua
+- **Lotes frente a tiempo real:** en retencion de clientes de comercio electronico con *snapshots* y ventana de 90 dias, un **proceso por lotes (*batch*)** programado resulta mas eficiente y coherente que el tiempo real para calcular *features* agregadas y puntuaciones SHAP sobre toda la base.
+- **Reentrenamiento y *data drift*:** se reentrenaria de forma periodica o ante **degradacion de metricas** y **desviaciones de distribucion (*data drift* / *concept drift*)**, validando siempre el nuevo modelo en cortes temporales antes de promocionarlo.
+- **Actualizacion y estructura tecnica:** las nuevas *features* o versiones se gestionarian con **control de versiones** de codigo, datos y modelo, apoyandose en una arquitectura con **pipeline** programado, **API** o capa de consulta si se requiere integracion externa, **contenedores** para reproducibilidad y el **dashboard** para explotacion.
+- **Mejoras futuras:** ampliar fuentes de comportamiento y estacionalidad, afinar el manejo de decimales y el encadenamiento de herramientas en los modos del asistente con menor precision, y validar los supuestos economicos con datos reales de campana.
+
 ## Limitaciones y conclusiones
 - **Limitaciones:** los datos históricos de *Online Retail II* (2009–2011) corresponden a un comercio electrónico concreto y acotado en el tiempo; los supuestos financieros de campaña y la evaluación sobre 60 preguntas por modo (180 ejecuciones) son orientativos y requerirían validación adicional y controles de privacidad en datos sensibles en producción.
 - **Conclusiones:** el proyecto une predicción de *churn* temporalmente validada, explicabilidad SHAP accionable sobre 9 variables y consulta conversacional segura sobre SQL Server. XGBoost con ajuste temporal mejora la priorización frente a *baselines* y deciles, y en el asistente conversacional **Text-to-SQL básico** destaca en exactitud (91,7 %) y estabilidad (0 errores), mientras que **tool-calling** evidencia mayor margen de mejora en agregaciones y explicaciones SHAP complejas.
