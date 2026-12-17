@@ -90,3 +90,7 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 ## Enfoque conceptual de despliegue en produccion
 De forma conceptual, en un entorno productivo este pipeline se automatizaria con una orquestacion programada que genere los snapshots diarios o mensuales de forma incremental, ejecute el scoring por lotes con control de versiones del modelo y publique los resultados y explicaciones SHAP en vistas de solo lectura para consumo analitico y de aplicacion. Se anadiria monitorizacion continua de data y concept drift (vigilando cambios de prevalencia y estacionalidad como en septiembre), alertas ante degradacion de metricas o fallos del asistente, trazabilidad de consultas y reentrenamiento periodico validado antes de promover nuevas versiones.
 
+
+## Enfoque conceptual de despliegue en produccion
+De forma conceptual, en un entorno productivo este pipeline se automatizaria con una **orquestacion programada** que genere los *snapshots* diarios o mensuales de forma incremental, ejecute el *scoring* por lotes con **control de versiones** del modelo y publique los resultados y explicaciones SHAP en **vistas de solo lectura** para consumo analitico y de aplicacion. Se anadiria **monitorizacion continua** de *data drift* y *concept drift* (vigilando cambios de prevalencia y dinamicas estacionales como las observadas en el corte de septiembre de 2011 antes del Q4), **alertas** ante degradacion de metricas o fallos del asistente, **trazabilidad de consultas** y **reentrenamiento periodico** validado antes de promover nuevas versiones.
+
