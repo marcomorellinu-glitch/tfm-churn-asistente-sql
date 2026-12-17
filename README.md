@@ -1,20 +1,21 @@
 ﻿# Predicción de Abandono (Churn) y Asistente Conversacional Text-to-SQL
 
-Trabajo de Fin de Máster (Data Science & IA) enfocado en la predicción del riesgo de abandono de clientes (churn a 90 días), su explicabilidad mediante 9 variables con valores SHAP traducidos a negocio y su consulta en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con guardrails y gráficos interactivos.
+Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos de comercio electrónico (**Online Retail II**, transacciones 2009–2011) para predecir el riesgo de abandono de clientes (*churn* a 90 días), explicar cada predicción mediante **9 variables** con valores SHAP traducidos a negocio y consultar los resultados en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con *guardrails* y gráficos interactivos.
 
 ## Enfoque técnico y validación
-- **Snapshots temporales y validación cruzada temporal:** construcción de cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de churn a 90 días), entrenamiento multi-corte (`2011-03-01` y `2011-06-01`), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`) y test temporal en `2011-09-09`.
-- **Modelo y explicabilidad:** XGBoost con optimización de hiperparámetros y 9 variables explicativas traducidas a términos de negocio mediante valores SHAP.
-- **Datos y visualización:** exportación del scoring y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
+- **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset *Online Retail II* (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días) y **9 variables** en el modelo y el análisis SHAP: `recencia_dias`, `num_compras`, `gasto_neto`, `ticket_medio`, `productos_distintos`, `meses_activos`, `ratio_devoluciones`, `antiguedad_dias` y `pais`.
+- **Snapshots temporales y validación cruzada temporal:** entrenamiento multi-corte (`2011-03-01` y `2011-06-01`), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`) y test temporal en `2011-09-09`.
+- **Modelo y explicabilidad:** XGBoost con optimización de hiperparámetros y las 9 variables explicativas traducidas a términos de negocio mediante valores SHAP.
+- **Datos y visualización:** exportación del *scoring* y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
 
 ## Estructura del repositorio
 - [`src/app.py`](src/app.py): demo en Streamlit (chat, selector de modo, preguntas rápidas y gráficos interactivos con Altair).
-- [`src/asistente.py`](src/asistente.py): motor Text-to-SQL (básico, con reintento y tool-calling) y guardrails sobre SQL Server.
+- [`src/asistente.py`](src/asistente.py): motor Text-to-SQL (básico, con reintento y *tool-calling*) y *guardrails* sobre SQL Server.
 - [`src/evaluar_asistente.py`](src/evaluar_asistente.py): evaluación automatizada de preguntas en los 3 modos.
 - [`sql/`](sql/): scripts SQL (`01_carga_datos.sql`, `02_dataset_churn.sql`, `05_preparar_chat.sql`).
 - [`docs/bateria_50_preguntas_llm.md`](docs/bateria_50_preguntas_llm.md): batería de preguntas de evaluación.
 - [`docs/capturas/`](docs/capturas/): capturas de pantalla de la aplicación y de las consultas.
-- [`04_modelo_churn.ipynb`](04_modelo_churn.ipynb): snapshots temporales, validación cruzada temporal, optimización de hiperparámetros, XGBoost y análisis SHAP.
+- [`04_modelo_churn.ipynb`](04_modelo_churn.ipynb): *snapshots* temporales, validación cruzada temporal, optimización de hiperparámetros, XGBoost y análisis SHAP.
 - [`_archive_old/`](_archive_old/): scripts auxiliares previos (`agregar_paso5.py`, `comprobar_churn.py`, `hacer_nb4.py`, `limpiar_y_subir.py`).
 
 ## Resultados de evaluación (60 preguntas · 180 ejecuciones)
