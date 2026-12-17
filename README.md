@@ -56,3 +56,33 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 1. Clonar el repositorio, crear entorno virtual e instalar dependencias.
 2. Configurar conexión a SQL Server y clave de API del LLM.
 3. Arrancar `streamlit run src/app.py` o ejecutar `python src/evaluar_asistente.py` para reproducir la evaluación.
+
+## Esquema del sistema completo
+
+```text
+[Online Retail II (2009-2011)]
+          \vert{}
+          v
+[Snapshots temporales (365d hist. / 90d churn) + Expanding Window]
+          |
+          v
+[Modelo XGBoost + SHAP (9 variables traducidas a negocio)]
+          \vert{}
+          +-------------------------------------------+
+          v                                           v
+[Simulacion de campañas y metricas]      [SQL Server (tfm): v_clientes_riesgo,
+          |                               v_explicaciones · rol chat_lector]
+          \vert{}                                           \vert{}
+          |                                           v
+          \vert{}                              [Asistente + Guardrails:
+          |                               SQL basico / Reintento / Tool-calling]
+          |                                           |
+          +-----------------------+-------------------+
+                                  v
+                 [App Streamlit + Altair y Evaluacion (60 preg. · 180 ejec.)]
+```
+
+## Dificultades encontradas y resolucion
+- **Riesgo de fuga temporal y lectura de metricas estacionales:** usar cortes aleatorios contaminaria el entrenamiento en series de compra; se aplico *expanding window* y se interpreto el descenso de PR-AUC en septiembre junto al Lift_Top_10pct (1,66) por el cambio de prevalencia previo al Q4.
+- **Diferencias de precision, fallos de ejecucion y alucinaciones por modo LLM:** en la evaluacion de 60 preguntas (180 ejecuciones), SQL basico mantuvo 0 errores y 91,7 % de exactitud, mientras que los modos con reintento o *tool-calling* mostraron casos de redondeo decimal, fallos de conexion puntuales o atribuciones SHAP imprecisas al encadenar herramientas, lo que llevo a reforzar las vistas de solo lectura, los *guardrails* y la trazabilidad.
+
