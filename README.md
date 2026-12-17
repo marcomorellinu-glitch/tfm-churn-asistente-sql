@@ -36,6 +36,51 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 - **Text-to-SQL con reintento (88.3% · 1 error · 6 alucinaciones · 9.38s):** mejora ligeramente la latencia media, pero suma 1 error de ejecución y 6 alucinaciones. Presenta tanto fallos técnicos puntuales de conexión/resolución en la ejecución (por ejemplo, ID 27: *"¿Cuántos clientes con riesgo medio hay en Alemania?"* -> `Error: [Errno 11001] getaddrinfo failed`, `0.76s`) como diferencias de redondeo o desviaciones frente al valor esperado (ID 9: `391.697733` frente a `391.70` esperado en `gasto_neto` promedio de riesgo `Alto`).
 - **Tool-calling (66.7% · 4 errores · 16 alucinaciones · 9.80s):** es el modo más propenso a errores y alucinaciones. Además de fallos de ejecución al encadenar herramientas (por ejemplo, ID 14 pidiendo los 3 clientes con mayor `prob_churn` usando `top_clientes_en_riesgo` y `explicar_cliente`, con `27.96s`), presenta alucinaciones de contenido en explicabilidad SHAP (por ejemplo, ID 17 sobre el cliente `13106`: atribuye el riesgo a `Gasto neto`, `Número de compras` y `Días desde última compra` en lugar de las variables SHAP reales `Ratio de devoluciones`, `Meses activos` y `Productos distintos`).
 
+## Esquema del sistema completo
+
+```text
+[Online Retail II (2009-2011)]
+          \vert{}
+          v
+[Snapshots temporales (365d hist. / 90d churn) + Expanding Window]
+          |
+          v
+[Modelo XGBoost + SHAP (9 variables traducidas a negocio)]
+          \vert{}
+          +-------------------------------------------+
+          v                                           v
+[Simulación de campañas y métricas]      [SQL Server (tfm): v_clientes_riesgo,
+          |                               v_explicaciones · rol chat_lector]
+          \vert{}                                           \vert{}
+          |                                           v
+          \vert{}                              [Asistente + Guardrails:
+          |                               SQL básico / Reintento / Tool-calling]
+          |                                           |
+          +-----------------------+-------------------+
+                                  v
+                 [App Streamlit + Altair y Evaluación (60 preg. · 180 ejec.)]
+```
+
+## Dificultades encontradas y resolución
+- **Riesgo de fuga temporal y lectura de métricas:** usar cortes aleatorios contaminaría el entrenamiento en series de compra; se aplicó *expanding window* y se interpretó el descenso de PR-AUC en septiembre junto al Lift_Top_10pct (1,66) por el cambio de prevalencia previo al Q4.
+- **Diferencias de precisión, fallos de ejecución y alucinaciones por modo LLM:** en la evaluación de 60 preguntas (180 ejecuciones), SQL básico mantuvo 0 errores y 91,7 % de exactitud, mientras que los modos con reintento o *tool-calling* mostraron casos de redondeo decimal, fallos de conexión puntuales o atribuciones SHAP imprecisas al encadenar herramientas, lo que llevó a reforzar las vistas de solo lectura, los *guardrails* y la trazabilidad.
+
+## Enfoque conceptual de despliegue en producción
+De forma conceptual, el flujo se dividiría por responsabilidad operativa: un **proceso batch** (orquestado de forma programada) generaría los *snapshots* incrementales, ejecutaría el *scoring* y el cálculo SHAP por lotes con **control de versiones** del modelo y publicaría los resultados en **vistas de solo lectura**; una **API o capa de servicio** podría exponer bajo demanda el *scoring* o las explicaciones del asistente con **trazabilidad de consultas** y *guardrails*; y el **dashboard** (interfaz analítica y de consulta) consumiría esas salidas para visualizar riesgo, impacto SHAP y simulaciones.
+- **Lotes frente a tiempo real:** en retención de clientes de comercio electrónico con *snapshots* temporales de **365 días** de historial previo y una ventana futura de **90 días** para el *churn* (evaluados con *expanding window*), un **proceso por lotes (*batch*)** programado resulta más eficiente y coherente que el tiempo real para reconstruir las agregaciones de un año por corte, calcular las *features* y generar las puntuaciones SHAP sobre toda la base.
+- **Reentrenamiento y *data drift*:** se reentrenaría de forma periódica o ante **degradación de métricas** y **desviaciones de distribución (*data drift* / *concept drift*)**, validando siempre el nuevo modelo en cortes temporales antes de promocionarlo.
+- **Actualización y estructura técnica:** las nuevas *features* o versiones se gestionarían con **control de versiones** de código, datos y modelo, apoyándose en una arquitectura con **pipeline** programado, **API** o capa de consulta si se requiere integración externa, **contenedores** para reproducibilidad y el **dashboard** para explotación, junto con **alertas** ante fallos del asistente.
+- **Mejoras futuras:** ampliar fuentes de comportamiento y dinámicas estacionales previas al Q4, afinar el manejo de decimales y el encadenamiento de herramientas en los modos del asistente con menor precisión, y validar los supuestos económicos con datos reales de campaña.
+
+## Limitaciones y conclusiones
+- **Limitaciones:** los datos históricos de *Online Retail II* (2009–2011) corresponden a un comercio electrónico concreto y acotado en el tiempo; los supuestos financieros de campaña y la evaluación sobre 60 preguntas por modo (180 ejecuciones) son orientativos y requerirían validación adicional y controles de privacidad en datos sensibles en producción.
+- **Conclusiones:** el proyecto une predicción de *churn* temporalmente validada, explicabilidad SHAP accionable sobre 9 variables y consulta conversacional segura sobre SQL Server. XGBoost con ajuste temporal mejora la priorización frente a *baselines* y deciles, y en el asistente conversacional **Text-to-SQL básico** destaca en exactitud (91,7 %) y estabilidad (0 errores), mientras que **tool-calling** evidencia mayor margen de mejora en agregaciones y explicaciones SHAP complejas.
+
+## Ejecución en local
+1. Clonar el repositorio, crear entorno virtual e instalar dependencias.
+2. Configurar conexión a SQL Server y clave de API del LLM.
+3. Arrancar streamlit run src/app.py o ejecutar python src/evaluar_asistente.py para reproducir la evaluación.
+
 ## Capturas de la aplicación
 
 ### Gráficos interactivos por país (riesgo, dispersión y SHAP)
@@ -47,53 +92,3 @@ En el comercio electrónico recurrente, esperar a que un cliente deje de comprar
 ![Explicación SHAP por cliente](docs/capturas/chat_explicacion_cliente.png)
 ![Pregunta de mayor impacto SHAP en Francia](docs/capturas/pregunta_mayor_impacto_shap_francia.png)
 ![Comparativa de impacto SHAP entre modos](docs/capturas/chat_comparativa_modos_shap.png)
-
-## Respuestas clave de produccion y mejora continua
-- **Lotes frente a tiempo real:** en retencion de clientes de comercio electronico con *snapshots* temporales de **365 dias** de historial previo y una ventana futura de **90 dias** para el *churn* (evaluados con *expanding window*), un **proceso por lotes (*batch*)** programado resulta mas eficiente y coherente que el tiempo real para reconstruir las agregaciones de un ano por corte, calcular las *features* y generar las puntuaciones SHAP sobre toda la base.
-- **Reentrenamiento y *data drift*:** se reentrenaria de forma periodica o ante **degradacion de metricas** y **desviaciones de distribucion (*data drift* / *concept drift*)**, validando siempre el nuevo modelo en cortes temporales antes de promocionarlo.
-- **Actualizacion y estructura tecnica:** las nuevas *features* o versiones se gestionarian con **control de versiones** de codigo, datos y modelo, apoyandose en una arquitectura con **pipeline** programado, **API** o capa de consulta si se requiere integracion externa, **contenedores** para reproducibilidad y el **dashboard** para explotacion.
-- **Mejoras futuras:** ampliar fuentes de comportamiento y estacionalidad, afinar el manejo de decimales y el encadenamiento de herramientas en los modos del asistente con menor precision, y validar los supuestos economicos con datos reales de campana.
-
-## Limitaciones y conclusiones
-- **Limitaciones:** los datos históricos de *Online Retail II* (2009–2011) corresponden a un comercio electrónico concreto y acotado en el tiempo; los supuestos financieros de campaña y la evaluación sobre 60 preguntas por modo (180 ejecuciones) son orientativos y requerirían validación adicional y controles de privacidad en datos sensibles en producción.
-- **Conclusiones:** el proyecto une predicción de *churn* temporalmente validada, explicabilidad SHAP accionable sobre 9 variables y consulta conversacional segura sobre SQL Server. XGBoost con ajuste temporal mejora la priorización frente a *baselines* y deciles, y en el asistente conversacional **Text-to-SQL básico** destaca en exactitud (91,7 %) y estabilidad (0 errores), mientras que **tool-calling** evidencia mayor margen de mejora en agregaciones y explicaciones SHAP complejas.
-
-## Ejecución en local
-1. Clonar el repositorio, crear entorno virtual e instalar dependencias.
-2. Configurar conexión a SQL Server y clave de API del LLM.
-3. Arrancar `streamlit run src/app.py` o ejecutar `python src/evaluar_asistente.py` para reproducir la evaluación.
-
-## Esquema del sistema completo
-
-```text
-[Online Retail II (2009-2011)]
-          |
-          v
-[Snapshots temporales (365d hist. / 90d churn) + Expanding Window]
-          |
-          v
-[Modelo XGBoost + SHAP (9 variables traducidas a negocio)]
-          |
-          +-------------------------------------------+
-          v                                           v
-[Simulacion de campañas y metricas]      [SQL Server (tfm): v_clientes_riesgo,
-          |                               v_explicaciones · rol chat_lector]
-          |                                           |
-          |                                           v
-          |                              [Asistente + Guardrails:
-          |                               SQL basico / Reintento / Tool-calling]
-          |                                           |
-          +-----------------------+-------------------+
-                                  v
-                 [App Streamlit + Altair y Evaluacion (60 preg. · 180 ejec.)]
-```
-
-## Dificultades encontradas y resolucion
-- **Riesgo de fuga temporal y lectura de metricas estacionales:** usar cortes aleatorios contaminaria el entrenamiento en series de compra; se aplico *expanding window* y se interpreto el descenso de PR-AUC en septiembre junto al Lift_Top_10pct (1,66) por el cambio de prevalencia previo al Q4.
-- **Diferencias de precision, fallos de ejecucion y alucinaciones por modo LLM:** en la evaluacion de 60 preguntas (180 ejecuciones), SQL basico mantuvo 0 errores y 91,7 % de exactitud, mientras que los modos con reintento o *tool-calling* mostraron casos de redondeo decimal, fallos de conexion puntuales o atribuciones SHAP imprecisas al encadenar herramientas, lo que llevo a reforzar las vistas de solo lectura, los *guardrails* y la trazabilidad.
-
-
-
-
-## Enfoque conceptual de despliegue en produccion
-De forma conceptual, el flujo se dividira por responsabilidad operativa: un **proceso batch** (orquestado de forma programada) generaria los *snapshots* incrementales, ejecutaria el *scoring* y el calculo SHAP por lotes con **control de versiones** del modelo y publicaria los resultados en **vistas de solo lectura**; una **API o capa de servicio** podria exponer bajo demanda el *scoring* o las explicaciones del asistente con **trazabilidad de consultas** y *guardrails*; y el **dashboard** (interfaz analitica y de consulta) consumiria esas salidas para visualizar riesgo, impacto SHAP y simulaciones. Todo ello se completaria con **monitorizacion continua** de *data drift* y *concept drift* (atendiendo a cambios de prevalencia y dinamicas estacionales como las observadas en el corte de septiembre de 2011 antes del Q4), **alertas** ante degradacion de metricas o fallos del asistente y **reentrenamiento periodico** validado antes de promover nuevas versiones.
