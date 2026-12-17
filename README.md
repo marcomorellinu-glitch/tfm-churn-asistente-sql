@@ -1,13 +1,17 @@
 ﻿# Predicción de Abandono (Churn) y Asistente Conversacional Text-to-SQL
 
-Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos de comercio electrónico ([Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci), transacciones 2009–2011) para predecir el riesgo de abandono de clientes (*churn* a 90 días), explicar cada predicción mediante **9 variables** con valores SHAP traducidos a negocio y consultar los resultados en lenguaje natural sobre SQL Server (en acceso de solo lectura) mediante un asistente conversacional con *guardrails* y gráficos interactivos.
+Trabajo de Fin de Máster (Data Science & IA) sobre datos de comercio electrónico ([Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci), transacciones 2009–2011) para anticipar el abandono de clientes (*churn*, definido como 90 días sin compras válidas tras cada corte temporal con 365 días de historial). Mediante un modelo XGBoost explicado con valores SHAP sobre **9 variables** traducidas a negocio, el proyecto prioriza acciones de retención y expone los resultados en una aplicación interactiva en Streamlit con gráficos y un asistente conversacional sobre SQL Server (en acceso de solo lectura) con *guardrails* y comparativa de modos (Text-to-SQL y *tool-calling*).
 
-## Enfoque técnico y validación
-- **Contexto de negocio y datos (e-commerce):** análisis transaccional sobre el dataset [Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci) (2009–2011), con cortes históricos (`build_cutoff_df` con ventana de observación de 365 días y etiqueta de *churn* a 90 días).
-- **9 variables del modelo y SHAP:** `recencia_dias`, `num_compras`, `gasto_neto`, `ticket_medio`, `productos_distintos`, `meses_activos`, `ratio_devoluciones`, `antiguedad_dias` y `pais`.
-- **Snapshots temporales y validación cruzada temporal:** entrenamiento multi-corte (`2011-03-01` y `2011-06-01`), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`) y test temporal en `2011-09-09`.
-- **Modelo y explicabilidad:** XGBoost con optimización de hiperparámetros y las 9 variables explicativas traducidas a términos de negocio mediante valores SHAP.
-- **Datos y visualización:** exportación del *scoring* y explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) y gráficos interactivos en Streamlit con Altair.
+## Del problema a la arquitectura técnica
+En el comercio electrónico recurrente, esperar a que un cliente deje de comprar de forma definitiva encarece la recuperación y diluye el presupuesto comercial. Este TFM aborda el problema en dos bloques complementarios sobre el dataset [Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci):
+
+1. **Predicción de churn y valor de negocio (P1):** construcción de *snapshots* temporales (`build_cutoff_df` con 365 días de observación y ventana futura de 90 días), validación cruzada temporal *expanding window* (`2010-12-01`, `2011-03-01`, `2011-06-01`, `2011-09-09`), optimización de hiperparámetros en XGBoost, explicabilidad con valores SHAP sobre **9 variables** (`recencia_dias`, `num_compras`, `gasto_neto`, `ticket_medio`, `productos_distintos`, `meses_activos`, `ratio_devoluciones`, `antiguedad_dias` y `pais`) traducidas a acciones comerciales y simulación económica de campañas de retención.
+2. **Consulta analítica en lenguaje natural (P2):** publicación del *scoring* y la explicabilidad al corte `2011-12-09` en SQL Server (`dbo.v_clientes_riesgo` con 4.270 clientes y 36 países, y `dbo.v_explicaciones` con 38.430 registros SHAP) bajo un usuario de solo lectura (`chat_lector`), consultados mediante un asistente con *guardrails* en tres modos (Text-to-SQL básico, Text-to-SQL con reintento y *tool-calling*) y visualizados en Streamlit con Altair.
+
+### Justificación metodológica clave
+- **Validación *expanding window* frente a K-Fold aleatorio:** en series transaccionales con estacionalidad y dependencia temporal, mezclar periodos provoca *data leakage* hacia el pasado; entrenar con el histórico acumulado previo y evaluar en cortes futuros refleja el comportamiento real en producción.
+- **Lectura de métricas según estacionalidad:** en el corte `2011-09-09`, el `PR-AUC` (0,7381) es menor que en `2011-06-01` (0,8472) porque cae la prevalencia de *churn* al 49,58 % por la dinámica previa al Q4, mientras que el `Lift_Top_10pct` sube a 1,66, confirmando una mayor concentración de casos reales en el decil de mayor riesgo.
+- **Enfoque de explicabilidad y seguridad:** traducir SHAP a palancas de negocio (reactivación, recurrencia, retención VIP o revisión de devoluciones) permite actuar con criterio comercial, mientras que las vistas de solo lectura, los *guardrails* y la trazabilidad de SQL/herramientas protegen la integridad de los datos.
 
 ## Estructura del repositorio
 - [`src/app.py`](src/app.py): demo en Streamlit (chat, selector de modo, preguntas rápidas y gráficos interactivos con Altair).
@@ -43,6 +47,10 @@ Trabajo de Fin de Máster (Data Science & IA) enfocado en el análisis de datos 
 ![Explicación SHAP por cliente](docs/capturas/chat_explicacion_cliente.png)
 ![Pregunta de mayor impacto SHAP en Francia](docs/capturas/pregunta_mayor_impacto_shap_francia.png)
 ![Comparativa de impacto SHAP entre modos](docs/capturas/chat_comparativa_modos_shap.png)
+
+## Limitaciones y conclusiones
+- **Limitaciones:** los datos históricos de *Online Retail II* (2009–2011) corresponden a un comercio electrónico concreto y acotado en el tiempo; los supuestos financieros de campaña y la evaluación sobre 60 preguntas por modo (180 ejecuciones) son orientativos y requerirían validación adicional y controles de privacidad en datos sensibles en producción.
+- **Conclusiones:** el proyecto une predicción de *churn* temporalmente validada, explicabilidad SHAP accionable sobre 9 variables y consulta conversacional segura sobre SQL Server. XGBoost con ajuste temporal mejora la priorización frente a *baselines* y deciles, y en el asistente conversacional **Text-to-SQL básico** destaca en exactitud (91,7 %) y estabilidad (0 errores), mientras que **tool-calling** evidencia mayor margen de mejora en agregaciones y explicaciones SHAP complejas.
 
 ## Ejecución en local
 1. Clonar el repositorio, crear entorno virtual e instalar dependencias.
