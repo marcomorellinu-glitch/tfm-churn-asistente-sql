@@ -17,19 +17,52 @@ st.caption("Consulta las predicciones de riesgo y explicaciones SHAP sobre SQL S
 
 @st.cache_data(ttl=300)
 def _cargar_datos_visuales():
-    df_riesgo = pd.DataFrame(
-        ejecutar_sql(
+    import sys
+    from pathlib import Path
+    raiz = str(Path(__file__).resolve().parent.parent)
+    if raiz not in sys.path:
+        sys.path.insert(0, raiz)
+    from src.asistente import _get_sql_connection, _normalizar_valor_sql
+
+    conn = _get_sql_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
             "SELECT cliente_id, fecha_corte, pais, nivel_riesgo, prob_churn, recencia_dias, num_compras, gasto_neto FROM dbo.v_clientes_riesgo"
         )
-    )
-    df_shap = pd.DataFrame(
-        ejecutar_sql(
+        cols_r = [c[0] for c in cur.description]
+        filas_r = cur.fetchall()
+        df_riesgo = pd.DataFrame(
+            [{c: _normalizar_valor_sql(v) for c, v in zip(cols_r, f)} for f in filas_r]
+        )
+
+        cur.execute(
             "SELECT cliente_id, variable, impacto_shap, direccion_impacto FROM dbo.v_explicaciones"
         )
-    )
+        cols_s = [c[0] for c in cur.description]
+        filas_s = cur.fetchall()
+        df_shap = pd.DataFrame(
+            [{c: _normalizar_valor_sql(v) for c, v in zip(cols_s, f)} for f in filas_s]
+        )
+    finally:
+        conn.close()
+
+    if not df_riesgo.empty:
+        for col in ["prob_churn", "recencia_dias", "num_compras", "gasto_neto"]:
+            if col in df_riesgo.columns:
+                df_riesgo[col] = pd.to_numeric(df_riesgo[col], errors="coerce")
+        if "pais" in df_riesgo.columns:
+            df_riesgo["pais"] = df_riesgo["pais"].fillna("Unspecified").astype(str).str.strip()
+        if "nivel_riesgo" in df_riesgo.columns:
+            df_riesgo["nivel_riesgo"] = df_riesgo["nivel_riesgo"].fillna("Sin clasificar").astype(str).str.strip()
+
+    if not df_shap.empty:
+        if "impacto_shap" in df_shap.columns:
+            df_shap["impacto_shap"] = pd.to_numeric(df_shap["impacto_shap"], errors="coerce")
+        if "variable" in df_shap.columns:
+            df_shap["variable"] = df_shap["variable"].fillna("Sin variable").astype(str).str.strip()
+
     return df_riesgo, df_shap
-
-
 with st.sidebar:
     st.header("Configuración")
     modo = st.radio(
@@ -60,30 +93,32 @@ with st.expander("Gráficos interactivos de cartera y explicabilidad SHAP", expa
             df_r = df_riesgo if pais_sel == "Todos" else df_riesgo[df_riesgo["pais"] == pais_sel]
 
             col1, col2 = st.columns(2)
-
             with col1:
                 st.markdown("**Clientes por nivel de riesgo**")
                 conteo_riesgo = (
                     df_r.groupby("nivel_riesgo", as_index=False)
                     .agg(clientes=("cliente_id", "count"), prob_media=("prob_churn", "mean"))
+                    .sort_values("clientes", ascending=False)
                 )
+                conteo_riesgo["clientes"] = pd.to_numeric(conteo_riesgo["clientes"], errors="coerce")
+                conteo_riesgo["prob_media"] = pd.to_numeric(conteo_riesgo["prob_media"], errors="coerce")
+                orden_riesgo = conteo_riesgo["nivel_riesgo"].tolist()
                 chart_riesgo = (
                     alt.Chart(conteo_riesgo)
-                    .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
+                    .mark_bar(size=32)
                     .encode(
-                        x=alt.X("clientes:Q", title="Número de clientes"),
-                        y=alt.Y("nivel_riesgo:N", sort="-x", title="Nivel de riesgo"),
+                        x=alt.X("clientes:Q", title="N?mero de clientes", scale=alt.Scale(zero=True)),
+                        y=alt.Y("nivel_riesgo:N", sort=orden_riesgo, title="Nivel de riesgo"),
                         color=alt.Color("nivel_riesgo:N", legend=None),
                         tooltip=[
                             alt.Tooltip("nivel_riesgo:N", title="Nivel de riesgo"),
-                            alt.Tooltip("clientes:Q", title="Clientes"),
+                            alt.Tooltip("clientes:Q", title="Clientes", format=","),
                             alt.Tooltip("prob_media:Q", title="Prob. churn media", format=".3f"),
                         ],
                     )
                     .properties(height=240)
-                    .interactive()
                 )
-                st.altair_chart(chart_riesgo, width="stretch")
+                st.altair_chart(chart_riesgo, use_container_width=True)
 
             with col2:
                 st.markdown("**Probabilidad de churn vs. gasto neto**")
@@ -97,10 +132,10 @@ with st.expander("Gráficos interactivos de cartera y explicabilidad SHAP", expa
                         color=alt.Color("nivel_riesgo:N", title="Riesgo"),
                         tooltip=[
                             alt.Tooltip("cliente_id:N", title="Cliente"),
-                            alt.Tooltip("pais:N", title="País"),
+                            alt.Tooltip("pais:N", title="Pa?s"),
                             alt.Tooltip("nivel_riesgo:N", title="Riesgo"),
                             alt.Tooltip("prob_churn:Q", title="Prob. churn", format=".3f"),
-                            alt.Tooltip("recencia_dias:Q", title="Recencia (días)"),
+                            alt.Tooltip("recencia_dias:Q", title="Recencia (d?as)"),
                             alt.Tooltip("num_compras:Q", title="Compras"),
                             alt.Tooltip("gasto_neto:Q", title="Gasto neto", format=",.2f"),
                         ],
@@ -108,7 +143,7 @@ with st.expander("Gráficos interactivos de cartera y explicabilidad SHAP", expa
                     .properties(height=240)
                     .interactive()
                 )
-                st.altair_chart(chart_disp, width="stretch")
+                st.altair_chart(chart_disp, use_container_width=True)
 
         if not df_shap.empty:
             st.markdown("**Impacto medio absoluto SHAP por variable de negocio**")
@@ -123,12 +158,15 @@ with st.expander("Gráficos interactivos de cartera y explicabilidad SHAP", expa
                 .agg(impacto_medio_abs=("abs_shap", "mean"), impacto_medio_firmado=("impacto_shap", "mean"))
                 .sort_values("impacto_medio_abs", ascending=False)
             )
+            resumen_shap["impacto_medio_abs"] = pd.to_numeric(resumen_shap["impacto_medio_abs"], errors="coerce")
+            resumen_shap["impacto_medio_firmado"] = pd.to_numeric(resumen_shap["impacto_medio_firmado"], errors="coerce")
+            orden_vars = resumen_shap["variable"].tolist()
             chart_shap = (
                 alt.Chart(resumen_shap)
-                .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
+                .mark_bar(size=20)
                 .encode(
-                    x=alt.X("impacto_medio_abs:Q", title="Impacto SHAP medio (|valor|)"),
-                    y=alt.Y("variable:N", sort="-x", title="Variable"),
+                    x=alt.X("impacto_medio_abs:Q", title="Impacto SHAP medio (|valor|)", scale=alt.Scale(zero=True)),
+                    y=alt.Y("variable:N", sort=orden_vars, title="Variable"),
                     color=alt.Color("impacto_medio_firmado:Q", title="Impacto firmado"),
                     tooltip=[
                         alt.Tooltip("variable:N", title="Variable"),
@@ -136,10 +174,9 @@ with st.expander("Gráficos interactivos de cartera y explicabilidad SHAP", expa
                         alt.Tooltip("impacto_medio_firmado:Q", title="Impacto firmado medio", format=".4f"),
                     ],
                 )
-                .properties(height=260)
-                .interactive()
+                .properties(height=280)
             )
-            st.altair_chart(chart_shap, width="stretch")
+            st.altair_chart(chart_shap, use_container_width=True)
     except Exception as exc:
         st.info(f"No se pudieron cargar los gráficos interactivos en este momento: {exc}")
 
