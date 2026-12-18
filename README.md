@@ -3,7 +3,9 @@
 Trabajo de Fin de Máster (Data Science & IA) sobre datos de comercio electrónico ([Online Retail II](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci), transacciones 2009–2011) para anticipar el abandono de clientes (*churn*, definido como 90 días sin compras válidas tras cada corte temporal con 365 días de historial). Mediante un modelo XGBoost explicado con valores SHAP sobre **9 variables** traducidas a negocio, el proyecto prioriza acciones de retención y expone los resultados en una aplicación interactiva en Streamlit con gráficos y un asistente conversacional sobre SQL Server (en acceso de solo lectura) con *guardrails* y comparativa de modos (Text-to-SQL y *tool-calling*).
 
 Video Defensa Proyecto 1: [https://www.loom.com/share/fc882e04657f4f07a1c8c8c525b0fb15](https://www.loom.com/share/fc882e04657f4f07a1c8c8c525b0fb15)
+
 Video Defensa Proyecto 2: [https://www.loom.com/share/aa28bff1b09d4b2dbb87bed23c24b042](https://www.loom.com/share/aa28bff1b09d4b2dbb87bed23c24b042)
+
 Video Defensa Proyecto 3: [https://www.loom.com/share/39d206e8dff448c38bc8dd043a43f87d](https://www.loom.com/share/39d206e8dff448c38bc8dd043a43f87d)
 
 ## Del problema a la arquitectura técnica
